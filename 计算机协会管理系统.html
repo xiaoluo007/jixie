@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>计算机协会管理系统 · 活力分析宫格红色预警</title>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- SheetJS 解析 & 导出 Excel -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(145deg, #e9f2ff 0%, #ffffff 100%);
+            min-height: 100vh;
+            padding: 16px;
+            color: #1e2f4d;
+        }
+
+        /* 响应式容器：减少左右边距，紧凑布局 */
+        .dashboard {
+            max-width: 1600px;
+            width: 100%;
+            margin: 0 auto;
+            background-color: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(3px);
+            border-radius: 28px 28px 24px 24px;
+            box-shadow: 0 20px 40px rgba(0, 45, 80, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            overflow: hidden;
+            padding: 20px 20px 28px;
+        }
+
+        @media (min-width: 1400px) {
+            .dashboard { padding: 24px 28px 32px; }
+        }
+        @media (max-width: 768px) {
+            body { padding: 10px; }
+            .dashboard { padding: 16px 14px 20px; border-radius: 20px; }
+        }
+        @media (max-width: 480px) {
+            .dashboard { padding: 12px 10px 18px; }
+        }
+
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .title-section {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .title-section i {
+            font-size: 2rem;
+            color: #2a6f9c;
+        }
+        @media (max-width: 640px) {
+            .title-section i { font-size: 1.6rem; }
+            .title-section h1 { font-size: 1.4rem; }
+        }
+
+        .title-section h1 {
+            font-weight: 600;
+            font-size: 1.7rem;
+            background: linear-gradient(135deg, #1b4c7c, #3f8ec9);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .badge {
+            background: #d4e6ff;
+            border-radius: 60px;
+            padding: 6px 14px;
+            font-size: 0.8rem;
+            color: #1b5c8c;
+            border: 1px solid #b5d0f0;
+        }
+        .badge i { margin-right: 6px; }
+
+        .action-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            background: #f5fbff;
+            border-radius: 40px;
+            padding: 10px 18px;
+            margin-bottom: 22px;
+            border: 1px solid #c5dcf5;
+        }
+        @media (max-width: 700px) {
+            .action-bar { border-radius: 28px; padding: 12px 14px; gap: 10px; }
+        }
+
+        .file-import {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: white;
+            padding: 5px 12px 5px 16px;
+            border-radius: 40px;
+            border: 1px solid #b8d1ed;
+        }
+        .file-import label {
+            font-weight: 600;
+            color: #146c9e;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.9rem;
+        }
+        #fileInput { display: none; }
+
+        .btn {
+            background: white;
+            border: 1px solid #bcd3f0;
+            color: #165a88;
+            font-weight: 500;
+            padding: 6px 16px;
+            border-radius: 34px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.15s;
+            white-space: nowrap;
+        }
+        @media (max-width: 640px) {
+            .btn { padding: 5px 12px; font-size: 0.8rem; }
+            .btn i { font-size: 0.85rem; }
+        }
+        .btn-primary { background: #2679b5; border-color: #1b5a8c; color: white; }
+        .btn-primary i { color: white; }
+        .btn:hover { background: #e1efff; border-color: #87b9e9; transform: translateY(-1px); }
+        .btn-primary:hover { background: #328acb; }
+        .btn-success { background: #2a857a; border-color: #1d6b61; color: white; }
+        .btn-warning { background: #b57c2a; border-color: #8f621f; color: white; }
+        .btn-info { background: #5a6f8c; border-color: #3e5068; color: white; }
+        .btn-purple { background: #7c5a8c; border-color: #5f3e68; color: white; }
+        .btn-export { background: #2f7d5c; border-color: #1e6246; color: white; }
+
+        .search-box {
+            flex: 1;
+            min-width: 160px;
+            display: flex;
+            align-items: center;
+            background: white;
+            border-radius: 60px;
+            padding: 5px 16px;
+            border: 1px solid #b8d1ed;
+        }
+        .search-box i { color: #3f8ec9; margin-right: 8px; }
+        .search-box input {
+            border: none;
+            background: transparent;
+            padding: 6px 0;
+            width: 100%;
+            outline: none;
+            font-size: 0.9rem;
+        }
+
+        /* 统计卡片 */
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        @media (max-width: 560px) {
+            .stats-row { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+        }
+        .stat-item {
+            background: white;
+            border-radius: 24px;
+            padding: 12px 14px;
+            border: 1px solid #cde0f5;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s ease;
+        }
+        .stat-icon {
+            background: #ddedff;
+            width: 44px;
+            height: 44px;
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.4rem;
+            color: #1f6fb0;
+        }
+        .stat-info h3 {
+            font-size: 1.5rem;
+            line-height: 1.2;
+            font-weight: 700;
+            color: #1a4e78;
+        }
+        .stat-info p { color: #577ea0; font-size: 0.75rem; font-weight: 500; }
+        .stat-sub { font-size: 0.65rem; color: #7898b8; margin-top: 2px; }
+        @media (max-width: 480px) {
+            .stat-icon { width: 38px; height: 38px; font-size: 1.2rem; }
+            .stat-info h3 { font-size: 1.2rem; }
+        }
+
+        .table-wrapper {
+            background: #ffffffd6;
+            border-radius: 28px;
+            border: 1px solid #c5d9f0;
+            overflow: auto;
+            backdrop-filter: blur(1px);
+            margin-bottom: 12px;
+            max-height: 55vh;
+            overflow-y: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 580px;
+            table-layout: fixed;
+        }
+        th {
+            background: #ecf5ff;
+            color: #16456e;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 12px 4px;
+            position: sticky;
+            top: 0;
+            border-bottom: 2px solid #b2cceb;
+            text-align: center;
+            position: relative;
+        }
+        .resize-handle {
+            position: absolute;
+            top: 0;
+            right: -5px;
+            width: 10px;
+            height: 100%;
+            cursor: col-resize;
+            z-index: 10;
+            background: transparent;
+            border-right: 2px solid transparent;
+        }
+        .resize-handle:hover { border-right-color: #2679b5; background: rgba(38,121,181,0.1); }
+        td {
+            padding: 10px 4px;
+            border-bottom: 1px solid #d7e6ff;
+            background-color: white;
+            color: #1d3f60;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+        td.vitality-cell { background-color: #eef4fa; font-weight: 600; }
+        td.contribution-cell { cursor: pointer; background-color: #f0f7ff; }
+        td[contenteditable="true"] { background-color: #f6fbff; outline: none; }
+        td[contenteditable="true"]:focus { background-color: #e3f0ff; box-shadow: 0 0 0 2px #a2c6f0; }
+        .rank-cell { background-color: #f0f5fc; font-weight: 600; cursor: grab; }
+        .row-actions { display: flex; gap: 6px; justify-content: center; }
+        .row-actions i { font-size: 0.9rem; padding: 5px; border-radius: 50%; background: #ecf5fc; cursor: pointer; }
+        .fa-trash-can { color: #b55353 !important; }
+
+        /* 宫格视图 - 响应式缩小 */
+        .grid-view {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 18px;
+            padding: 20px;
+        }
+        @media (min-width: 1200px) {
+            .grid-view { grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 18px; }
+        }
+        @media (max-width: 640px) {
+            .grid-view { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 14px; padding: 16px; }
+        }
+        @media (max-width: 480px) {
+            .grid-view { grid-template-columns: repeat(auto-fill, minmax(115px, 1fr)); gap: 12px; padding: 12px; }
+        }
+
+        /* 普通宫格卡片样式 */
+        .grid-item {
+            background: linear-gradient(145deg, #ffffff, #f8fcff);
+            border: 2px solid #c9def5;
+            border-radius: 24px;
+            padding: 16px 8px 14px;
+            text-align: center;
+            transition: all 0.2s ease;
+            box-shadow: 0 6px 12px rgba(32, 84, 134, 0.06);
+        }
+        /* 活力值为0的特殊红色样式 - 高亮预警 */
+        .grid-item.vitality-zero {
+            background: linear-gradient(145deg, #fff0f0, #ffe6e6);
+            border: 2px solid #e0a0a0;
+            box-shadow: 0 6px 14px rgba(200, 60, 60, 0.2);
+        }
+        .grid-item.vitality-zero .member-name-card {
+            background: #ffdddd;
+            color: #b33;
+        }
+        .grid-item.vitality-zero .vitality-badge {
+            background: linear-gradient(135deg, #c95757, #b33);
+            box-shadow: 0 4px 10px rgba(180, 60, 60, 0.3);
+        }
+        .grid-item:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 20px rgba(38, 121, 181, 0.15);
+        }
+        .grid-item.vitality-zero:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 20px rgba(200, 70, 70, 0.25);
+        }
+        .member-name-card {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1b4c7c;
+            margin-bottom: 12px;
+            background: #eef3fc;
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 30px;
+            word-break: break-word;
+            max-width: 100%;
+        }
+        .vitality-badge {
+            background: linear-gradient(135deg, #2679b5, #2f96d4);
+            color: white;
+            padding: 8px 0;
+            border-radius: 40px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            margin: 10px 0 6px;
+        }
+        .vitality-badge i { font-size: 1rem; }
+        .role-tag {
+            font-size: 0.65rem;
+            background: #eef2f7;
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            color: #4f6f8f;
+        }
+        .grid-item.vitality-zero .role-tag {
+            background: #ffe0e0;
+            color: #a44;
+        }
+        .empty-grid {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px;
+            color: #869ebd;
+        }
+
+        /* 弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(3px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 28px;
+            padding: 20px;
+            max-width: 480px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #d7e6ff;
+        }
+        .contribution-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px;
+            border-bottom: 1px solid #e6f0ff;
+        }
+        .add-item-form {
+            display: flex;
+            gap: 8px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+        .add-item-form input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #b8d1ed;
+            border-radius: 30px;
+        }
+        .modal-footer { margin-top: 20px; display: flex; justify-content: flex-end; }
+        .modal-footer button { background: #2679b5; color: white; border: none; padding: 8px 20px; border-radius: 30px; cursor: pointer; }
+        .footer-note {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            margin-top: 14px;
+            gap: 16px;
+            color: #3173a5;
+            flex-wrap: wrap;
+            font-size: 0.7rem;
+        }
+        .save-icon { background: #d6eaff; border-radius: 30px; padding: 4px 12px; }
+        .empty-row { text-align: center; padding: 30px; color: #869ebd; }
+        tr.dragging { opacity: 0.5; background: #e6f0ff; }
+        tr.drag-over { border-bottom: 3px solid #2679b5; }
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <div class="title-section">
+            <i class="fas fa-people-group"></i>
+            <h1>计算机协会管理系统</h1>
+        </div>
+        <div class="badge"><i class="fas fa-database"></i> 实时保存 · 红色预警零活力</div>
+    </div>
+
+    <div class="action-bar">
+        <div class="file-import">
+            <label for="fileInput"><i class="fas fa-upload"></i> 导入</label>
+            <input type="file" id="fileInput" accept=".csv, text/csv, .txt, .xlsx, .xls">
+        </div>
+        <button class="btn btn-export" id="exportExcelBtn"><i class="fas fa-file-excel"></i> 导出Excel</button>
+        <button class="btn" id="addRowBtn"><i class="fas fa-user-plus"></i> 新增</button>
+        <!-- 按姓名排序模块已移除 -->
+        <button class="btn btn-success" id="gridViewBtn"><i class="fas fa-th"></i> 宫格排序</button>
+        <button class="btn" id="tableViewBtn" style="display: none;"><i class="fas fa-table"></i> 表格视图</button>
+        <button class="btn btn-warning" id="undoBtn"><i class="fas fa-undo"></i> 撤回</button>
+        <button class="btn btn-info" id="redoBtn"><i class="fas fa-redo"></i> 反撤回</button>
+        <button class="btn btn-purple" id="manageItemsBtn"><i class="fas fa-list-check"></i> 贡献项</button>
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchInput" placeholder="姓名/职位...">
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-item"><div class="stat-icon"><i class="fas fa-users"></i></div><div class="stat-info"><h3 id="memberCount">0</h3><p>协会成员</p><div class="stat-sub">总人数</div></div></div>
+        <div class="stat-item"><div class="stat-icon"><i class="fas fa-user-tie"></i></div><div class="stat-info"><h3 id="cadreCount">0</h3><p>干部成员</p><div class="stat-sub">职位≥3字</div></div></div>
+        <div class="stat-item"><div class="stat-icon"><i class="fas fa-battery-empty"></i></div><div class="stat-info"><h3 id="zeroVitalityCount">0</h3><p>零活力成员</p><div class="stat-sub">活力值=0·红色预警</div></div></div>
+        <div class="stat-item"><div class="stat-icon"><i class="fas fa-bolt"></i></div><div class="stat-info"><h3 id="totalVitality">0</h3><p>活力值总和</p><div class="stat-sub">总贡献度</div></div></div>
+    </div>
+
+    <div class="table-wrapper" id="viewContainer"></div>
+
+    <div class="footer-note">
+        <span class="save-icon"><i class="fas fa-save"></i> 自动存储</span>
+        <span><i class="fas fa-grip-lines"></i> 拖拽序号行排序</span>
+        <span><i class="fas fa-arrows-left-right"></i> 拖表头边框拉伸</span>
+        <span><i class="fas fa-chart-line"></i> 宫格红色=活力0分</span>
+    </div>
+</div>
+
+<div id="itemModal" class="modal-overlay" style="display: none;"><div class="modal-content" id="modalContent"></div></div>
+
+<script>
+    (function() {
+        const STORAGE_KEY = 'club_members_redzero_v5';
+        const ITEMS_KEY = 'contribution_items_v5';
+        const COL_WIDTHS_KEY = 'table_col_widths_v6';
+        const defaultItems = [{ name: '技术分享会', value: 10 },{ name: '编程竞赛', value: 20 },{ name: '服务器维护', value: 15 },{ name: 'workshop 主讲', value: 25 }];
+        const defaultMembers = [{ name: '张逸晨', role: '会长', contributions: [] },{ name: '李若溪', role: '技术部长', contributions: [] },{ name: '王思远', role: '干事', contributions: [] },{ name: '赵青岚', role: '宣传部干事', contributions: [] },{ name: '陈一凡', role: '运维组长', contributions: [] }];
+        let members = [], contributionItems = [], undoStack = [], redoStack = [], filterText = '', currentView = 'table', isUndoRedoOperation = false, currentEditingRow = null;
+        let colWidths = ['6%', '26%', '12%', '28%', '16%', '12%'];
+        const viewContainer = document.getElementById('viewContainer');
+        const memberCountSpan = document.getElementById('memberCount'), cadreCountSpan = document.getElementById('cadreCount'), zeroVitalitySpan = document.getElementById('zeroVitalityCount'), totalVitalitySpan = document.getElementById('totalVitality');
+        const fileInput = document.getElementById('fileInput'), addBtn = document.getElementById('addRowBtn'), gridViewBtn = document.getElementById('gridViewBtn'), tableViewBtn = document.getElementById('tableViewBtn'), undoBtn = document.getElementById('undoBtn'), redoBtn = document.getElementById('redoBtn'), manageItemsBtn = document.getElementById('manageItemsBtn'), exportExcelBtn = document.getElementById('exportExcelBtn'), searchInput = document.getElementById('searchInput'), itemModal = document.getElementById('itemModal'), modalContent = document.getElementById('modalContent');
+
+        function loadColWidths() { const stored = localStorage.getItem(COL_WIDTHS_KEY); if(stored) try{const p=JSON.parse(stored); if(Array.isArray(p)&&p.length===6) colWidths=p;}catch(e){} }
+        function saveColWidths() { localStorage.setItem(COL_WIDTHS_KEY, JSON.stringify(colWidths)); }
+        function loadItems() { const stored = localStorage.getItem(ITEMS_KEY); if(stored) try{const p=JSON.parse(stored); if(Array.isArray(p)) contributionItems=p; return;}catch(e){} contributionItems=defaultItems.map(i=>({...i})); }
+        function saveItems() { localStorage.setItem(ITEMS_KEY, JSON.stringify(contributionItems)); }
+        function loadFromStorage() { const stored = localStorage.getItem(STORAGE_KEY); if(stored) try{const p=JSON.parse(stored); if(Array.isArray(p)){ members=p; return; } }catch(e){} members=defaultMembers.map(m=>({...m,contributions:[...m.contributions||[]]})); }
+        function saveToStorage() { localStorage.setItem(STORAGE_KEY, JSON.stringify(members)); }
+        function calculateVitality(contributions) { if(!contributions||!Array.isArray(contributions)) return 0; return contributions.reduce((sum,name)=>{ const item=contributionItems.find(i=>i.name===name); return sum+(item?item.value:0); },0); }
+        function isCadre(role) { return role && role.trim().length>=3; }
+        function calcStats() { const total=members.length, cadres=members.filter(m=>isCadre(m.role)).length, zeroVital=members.filter(m=>calculateVitality(m.contributions)===0).length, vitalitySum=members.reduce((s,m)=>s+calculateVitality(m.contributions),0); return {total,cadres,zeroVital,vitalitySum}; }
+        function updateStats() { const s=calcStats(); memberCountSpan.innerText=s.total; cadreCountSpan.innerText=s.cadres; zeroVitalitySpan.innerText=s.zeroVital; totalVitalitySpan.innerText=s.vitalitySum; }
+        function pushToUndo() { if(isUndoRedoOperation) return; undoStack.push(JSON.parse(JSON.stringify(members))); redoStack=[]; if(undoStack.length>30) undoStack.shift(); }
+        function undo() { if(!undoStack.length){alert('无撤回');return;} redoStack.push(JSON.parse(JSON.stringify(members))); members=JSON.parse(JSON.stringify(undoStack.pop())); isUndoRedoOperation=true; saveToStorage(); isUndoRedoOperation=false; refreshView(); }
+        function redo() { if(!redoStack.length){alert('无反撤回');return;} undoStack.push(JSON.parse(JSON.stringify(members))); members=JSON.parse(JSON.stringify(redoStack.pop())); isUndoRedoOperation=true; saveToStorage(); isUndoRedoOperation=false; refreshView(); }
+        function escapeHtml(s){if(!s)return ''; return String(s).replace(/[&<>]/g,function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;});}
+        function refreshView() { if(currentView==='table') renderTable(); else renderGridWithRedZero(); updateStats(); }
+        
+        // 宫格视图：活力值为0时添加红色样式类 vitality-zero
+        function renderGridWithRedZero() {
+            const lower = filterText.toLowerCase().trim();
+            let filtered = members.filter(m => (m.name + m.role).toLowerCase().includes(lower));
+            // 按活力值降序排序（高分优先），保持宫格有序
+            filtered.sort((a,b) => {
+                const va = calculateVitality(a.contributions), vb = calculateVitality(b.contributions);
+                if(va !== vb) return vb - va;
+                return a.name.localeCompare(b.name, 'zh-CN');
+            });
+            let html = '<div class="grid-view">';
+            if(!filtered.length) {
+                html += `<div class="empty-grid"><i class="fas fa-user-slash"></i> 无匹配成员</div>`;
+            } else {
+                filtered.forEach(m => {
+                    const vitality = calculateVitality(m.contributions);
+                    const isZero = vitality === 0;
+                    const zeroClass = isZero ? 'vitality-zero' : '';
+                    html += `
+                        <div class="grid-item ${zeroClass}">
+                            <div>
+                                <div class="member-name-card"><i class="fas fa-user"></i> ${escapeHtml(m.name)}</div>
+                                <div class="vitality-badge"><i class="fas fa-bolt"></i> ${vitality}</div>
+                                <div style="margin-top:8px;"><span class="role-tag"><i class="fas fa-briefcase"></i> ${escapeHtml(m.role || '成员')}</span></div>
+                            </div>
+                        </div>`;
+                });
+            }
+            html += '</div>';
+            viewContainer.innerHTML = html;
+        }
+
+        function renderTable() {
+            const lower=filterText.toLowerCase().trim();
+            const filteredIndices=[], filteredMembers=[];
+            members.forEach((m,idx)=>{ if((m.name+m.role).toLowerCase().includes(lower)){ filteredIndices.push(idx); filteredMembers.push(m); } });
+            let colg='<colgroup>'; for(let i=0;i<6;i++) colg+=`<col style="width: ${colWidths[i]};">`; colg+='</colgroup>';
+            let html=`<table id="memberTable">${colg}<thead>`;
+            const headers=['排名','姓名','活力值','贡献记录','职位','操作'];
+            for(let i=0;i<headers.length;i++) html+=`<th>${headers[i]}<div class="resize-handle" data-col="${i}"></div></th>`;
+            html+='</thead><tbody id="tableBody">';
+            if(!filteredMembers.length) html+=`<tr><td colspan="6" class="empty-row"><i class="fas fa-user-slash"></i> 暂无成员</td></tr>`;
+            else filteredMembers.forEach((m,vi)=>{ const oIdx=filteredIndices[vi]; const vit=calculateVitality(m.contributions); let contribText=m.contributions?.length?m.contributions.join('、'):'点击选择'; const rank=vi+1;
+                html+=`<tr data-index="${oIdx}" class="member-row" draggable="true"><td class="rank-cell" draggable="false">${rank}</td><td contenteditable="true" data-field="name">${escapeHtml(m.name)}</td><td class="vitality-cell">${vit}</td><td class="contribution-cell" onclick="openContributionModal(${oIdx})">${escapeHtml(contribText)}</td><td contenteditable="true" data-field="role">${escapeHtml(m.role)}</td><td><div class="row-actions"><i class="fas fa-copy" title="复制" onclick="copyRow(${oIdx})"></i><i class="fas fa-trash-can" title="删除" onclick="deleteRow(${oIdx})"></i></div></td></tr>`;
+            });
+            html+='</tbody></table>'; viewContainer.innerHTML=html;
+            attachEditable(); initDragDrop(); initResize();
+        }
+
+        function initResize() { if(currentView!=='table') return; const handles=document.querySelectorAll('.resize-handle'); let startX,startW,colIdx,colElem; const move=(e)=>{ if(!colElem) return; const dx=e.clientX-startX, table=document.getElementById('memberTable'), tw=table.offsetWidth, delta=(dx/tw)*100; let nw=startW+delta; if(nw<3) nw=3; if(nw>55) nw=55; const c=table.querySelector(`colgroup col:nth-child(${colIdx+1})`); if(c){c.style.width=nw+'%'; colWidths[colIdx]=nw+'%';} }; const up=()=>{ document.removeEventListener('mousemove',move); document.removeEventListener('mouseup',up); colElem=null; saveColWidths(); };
+            handles.forEach(h=>{ h.addEventListener('mousedown',(e)=>{ e.preventDefault(); colIdx=parseInt(e.target.dataset.col,10); const table=document.getElementById('memberTable'); if(!table) return; const cc=table.querySelector(`colgroup col:nth-child(${colIdx+1})`); if(!cc) return; let cur=cc.style.width; if(!cur) cur=colWidths[colIdx]; startW=parseFloat(cur)||10; startX=e.clientX; colElem=cc; document.addEventListener('mousemove',move); document.addEventListener('mouseup',up); }); });
+        }
+
+        window.openContributionModal=function(idx){ currentEditingRow=idx; const member=members[idx]; let html='<div class="modal-header"><h3><i class="fas fa-tasks"></i> 贡献项</h3><span class="modal-close" id="closeModal">&times;</span></div>';
+        contributionItems.forEach(item=>{ const checked=member.contributions?.includes(item.name)?'checked':''; html+=`<div class="contribution-item"><input type="checkbox" class="contrib-checkbox" data-item="${escapeHtml(item.name)}" ${checked}><span class="item-name">${escapeHtml(item.name)}</span><span class="item-value">+${item.value}</span></div>`; });
+        html+=`<div class="modal-footer"><button id="saveItemsBtn">保存</button></div>`; modalContent.innerHTML=html; itemModal.style.display='flex';
+        document.getElementById('closeModal').onclick=()=>{itemModal.style.display='none';};
+        document.getElementById('saveItemsBtn').onclick=()=>{ if(currentEditingRow!==null){ const selected=Array.from(document.querySelectorAll('.contrib-checkbox:checked')).map(cb=>cb.dataset.item); pushToUndo(); members[currentEditingRow].contributions=selected; saveToStorage(); refreshView(); itemModal.style.display='none'; } };
+        };
+        function openManageModal(){ let html='<div class="modal-header"><h3>📋 贡献项管理</h3><span class="modal-close" id="closeModal">&times;</span></div><div id="itemsList">';
+        contributionItems.forEach((item,idx)=>{ html+=`<div class="contribution-item"><span class="item-name">${escapeHtml(item.name)}</span><span class="item-value">+${item.value}</span><i class="fas fa-trash-can delete-item" style="cursor:pointer; margin-left:8px;" onclick="deleteContributionItem(${idx})"></i></div>`; });
+        html+=`</div><div class="add-item-form"><input type="text" id="newItemName" placeholder="项目名称"><input type="number" id="newItemValue" placeholder="活力值" min="1" step="1" style="width:90px;"><button id="addItemBtn">添加</button></div><div class="modal-footer"><button id="doneItemsBtn">完成</button></div>`;
+        modalContent.innerHTML=html; itemModal.style.display='flex';
+        document.getElementById('closeModal').onclick=()=>{itemModal.style.display='none';};
+        document.getElementById('addItemBtn').onclick=()=>{ const name=document.getElementById('newItemName').value.trim(); const val=parseInt(document.getElementById('newItemValue').value,10); if(!name) return alert('请输入名称'); if(isNaN(val)||val<=0) return alert('有效活力值'); if(contributionItems.some(i=>i.name===name)) return alert('已存在'); contributionItems.push({name,value:val}); saveItems(); openManageModal(); };
+        document.getElementById('doneItemsBtn').onclick=()=>{itemModal.style.display='none';};
+        window.deleteContributionItem=(index)=>{ if(confirm('删除后成员对应记录将移除')){ contributionItems.splice(index,1); saveItems(); members.forEach(m=>{ if(m.contributions) m.contributions=m.contributions.filter(c=>contributionItems.some(i=>i.name===c)); }); pushToUndo(); saveToStorage(); refreshView(); openManageModal(); } };
+        }
+        manageItemsBtn.onclick=openManageModal;
+        function exportExcel(){ const data=members.map(m=>({ '姓名':m.name, '职位':m.role||'成员', '贡献记录':m.contributions?.length?m.contributions.join('、'):'', '活力值':calculateVitality(m.contributions) })); const ws=XLSX.utils.json_to_sheet(data); ws['!cols']=[{wch:14},{wch:12},{wch:32},{wch:8}]; const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'协会成员'); XLSX.writeFile(wb,`计算机协会_${new Date().toISOString().slice(0,19).replace(/:/g,'-')}.xlsx`); }
+        exportExcelBtn.onclick=exportExcel;
+        function attachEditable(){ if(currentView!=='table') return; document.querySelectorAll('#tableBody td[contenteditable="true"]').forEach(cell=>{ cell.removeEventListener('blur',handleBlur); cell.addEventListener('blur',handleBlur); }); }
+        function handleBlur(e){ const cell=e.currentTarget,row=cell.closest('tr'); if(!row) return; const idx=row.getAttribute('data-index'); if(!idx) return; const field=cell.getAttribute('data-field'); const newVal=cell.innerText.trim()||(field==='role'?'成员':' '); if(members[idx]&&field&&members[idx][field]!==newVal){ pushToUndo(); members[idx][field]=newVal; saveToStorage(); refreshView(); } }
+        window.deleteRow=function(idx){ if(idx>=0&&idx<members.length){ pushToUndo(); members.splice(idx,1); saveToStorage(); refreshView(); } };
+        window.copyRow=function(idx){ if(idx>=0){ pushToUndo(); const copy={...members[idx],contributions:[...members[idx].contributions]}; copy.name=copy.name+' (副本)'; members.splice(idx+1,0,copy); saveToStorage(); refreshView(); } };
+        function addRow(){ pushToUndo(); members.push({ name:'新成员', role:'干事', contributions:[] }); saveToStorage(); filterText=''; searchInput.value=''; refreshView(); }
+        function importFile(file){ const ext=file.name.split('.').pop().toLowerCase(); const reader=new FileReader(); reader.onload=(e)=>{ pushToUndo(); let imported=[]; if(ext==='xlsx'||ext==='xls'){ const data=new Uint8Array(e.target.result); const wb=XLSX.read(data,{type:'array'}); const sheet=wb.Sheets[wb.SheetNames[0]]; const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:''}); if(rows.length<2) return; const header=rows[0].map(c=>String(c||'').toLowerCase()); let nameIdx=header.findIndex(c=>c.includes('姓名')||c==='name'); let roleIdx=header.findIndex(c=>c.includes('职位')||c==='role'||c.includes('职务')); if(nameIdx===-1) nameIdx=0; for(let i=1;i<rows.length;i++){ if(rows[i]&&rows[i][nameIdx]&&String(rows[i][nameIdx]).trim()){ const name=String(rows[i][nameIdx]).trim(); let role='成员'; if(roleIdx!==-1&&rows[i][roleIdx]) role=String(rows[i][roleIdx]).trim(); imported.push({name,role,contributions:[]}); } } } else { const lines=e.target.result.split(/\r?\n/).filter(l=>l.trim()); if(lines.length){ const hasHeader=lines[0].toLowerCase().includes('姓名')||lines[0].toLowerCase().includes('name'); const start=hasHeader?1:0; for(let i=start;i<lines.length;i++){ const parts=lines[i].split(',').map(s=>s.trim()); if(parts[0]) imported.push({ name:parts[0], role:parts[1]&&parts[1]!==''?parts[1]:'成员', contributions:[] }); } } } if(imported.length){ members.push(...imported); saveToStorage(); refreshView(); alert(`成功导入 ${imported.length} 人`); } else alert('未识别到有效数据'); }; if(ext==='xlsx'||ext==='xls') reader.readAsArrayBuffer(file); else reader.readAsText(file,'UTF-8'); }
+        fileInput.onchange=(e)=>{ if(e.target.files[0]) importFile(e.target.files[0]); fileInput.value=''; };
+        addBtn.onclick=addRow;
+        let dragIdx=null;
+        function initDragDrop(){ if(currentView!=='table') return; document.querySelectorAll('#tableBody .member-row').forEach(row=>{ row.addEventListener('dragstart',e=>{ const r=e.target.closest('tr'); if(!r) return; const idx=r.getAttribute('data-index'); if(idx===null) return; dragIdx=parseInt(idx,10); e.dataTransfer.setData('text/plain',idx); e.dataTransfer.effectAllowed='move'; r.classList.add('dragging'); }); row.addEventListener('dragover',e=>{ e.preventDefault(); e.dataTransfer.dropEffect='move'; }); row.addEventListener('dragenter',e=>{ const r=e.target.closest('tr'); if(r&&dragIdx!==null&&parseInt(r.getAttribute('data-index'))!==dragIdx) r.classList.add('drag-over'); }); row.addEventListener('dragleave',e=>{ e.target.closest('tr')?.classList.remove('drag-over'); }); row.addEventListener('drop',e=>{ e.preventDefault(); const target=e.target.closest('tr'); if(!target) return; const tIdx=target.getAttribute('data-index'); if(tIdx===null) return; document.querySelectorAll('.member-row').forEach(r=>r.classList.remove('drag-over')); if(dragIdx!==null&&dragIdx!==parseInt(tIdx)){ pushToUndo(); const item=members[dragIdx]; members.splice(dragIdx,1); let newIdx=parseInt(tIdx); if(dragIdx<newIdx) newIdx--; members.splice(newIdx,0,item); saveToStorage(); refreshView(); } }); row.addEventListener('dragend',e=>{ e.target.closest('tr')?.classList.remove('dragging'); document.querySelectorAll('.member-row').forEach(r=>r.classList.remove('drag-over')); dragIdx=null; }); }); }
+        function onSearch(e){ filterText=e.target.value; refreshView(); }
+        function toTableView(){ currentView='table'; gridViewBtn.style.display='inline-flex'; tableViewBtn.style.display='none'; refreshView(); }
+        function toGridView(){ currentView='grid'; gridViewBtn.style.display='none'; tableViewBtn.style.display='inline-flex'; refreshView(); }
+        gridViewBtn.onclick=toGridView; tableViewBtn.onclick=toTableView; undoBtn.onclick=undo; redoBtn.onclick=redo; searchInput.addEventListener('input',onSearch);
+        window.addEventListener('click',(e)=>{ if(e.target===itemModal) itemModal.style.display='none'; });
+        loadColWidths(); loadItems(); loadFromStorage(); undoStack=[JSON.parse(JSON.stringify(members))]; currentView='table'; gridViewBtn.style.display='inline-flex'; tableViewBtn.style.display='none'; refreshView();
+    })();
+</script>
+</body>
+</html>
